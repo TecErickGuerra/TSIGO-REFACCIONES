@@ -1,0 +1,126 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Funciones auxiliares de autenticación y RBAC ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDocPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasUserProfile() {
+      return isSignedIn() && exists(userDocPath());
+    }
+
+    function userRole() {
+      return hasUserProfile() ? get(userDocPath()).data.role : 'cliente';
+    }
+
+    function isActiveUser() {
+      return hasUserProfile() && get(userDocPath()).data.isActive == true;
+    }
+
+    function hasAnyRole(roles) {
+      return isActiveUser() && userRole() in roles;
+    }
+
+    function isAdminOrSupervisor() {
+      return hasAnyRole(['admin_general', 'supervisor']);
+    }
+
+    function isStaff() {
+      return hasAnyRole([
+        'cajero_vendedor',
+        'encargado_almacen',
+        'supervisor',
+        'repartidor',
+        'admin_general',
+        'jefe_taller',
+        'mecanico'
+      ]);
+    }
+
+    // --- Perfiles de usuario y roles ---
+    match /users/{uid} {
+      // Cada usuario puede leer su propio perfil; admin/supervisor leen cualquiera
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdminOrSupervisor());
+
+      // Auto-registro inicial permitido solo como 'cliente' activo
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == 'cliente'
+        && request.resource.data.isActive == true;
+
+      // El usuario puede actualizar su nombre/teléfono sin escalar su rol;
+      // solo admin_general puede cambiar roles o estado activo
+      allow update: if isSignedIn() && (
+        (request.auth.uid == uid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.isActive == resource.data.isActive)
+        || hasAnyRole(['admin_general'])
+      );
+
+      allow delete: if hasAnyRole(['admin_general']);
+    }
+
+    // --- Catálogo de productos, sucursales y cupones (lectura pública) ---
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if hasAnyRole(['admin_general', 'supervisor', 'encargado_almacen']);
+    }
+
+    match /branches/{branchId} {
+      allow read: if true;
+      allow write: if hasAnyRole(['admin_general', 'supervisor']);
+    }
+
+    match /coupons/{couponId} {
+      allow read: if true;
+      allow write: if hasAnyRole(['admin_general', 'supervisor']);
+    }
+
+    // --- Clientes CRM ---
+    match /customers/{customerId} {
+      allow read: if isStaff();
+      allow create, update: if isSignedIn() || true;
+      allow delete: if hasAnyRole(['admin_general']);
+    }
+
+    // --- Pedidos de refacciones ---
+    match /orders/{orderId} {
+      // Cualquier cliente puede crear un pedido (checkout web/WhatsApp)
+      allow create: if true;
+      // Lectura: personal operativo o el propio cliente autenticado
+      allow read: if isStaff()
+        || (isSignedIn() && resource.data.customerUid == request.auth.uid);
+      allow update: if hasAnyRole([
+        'admin_general',
+        'supervisor',
+        'cajero_vendedor',
+        'encargado_almacen',
+        'repartidor'
+      ]);
+      allow delete: if hasAnyRole(['admin_general']);
+    }
+
+    // --- Citas y órdenes de trabajo de taller (Fase 2) ---
+    match /appointments/{appointmentId} {
+      allow create: if true;
+      allow read: if isStaff()
+        || (isSignedIn() && resource.data.customerUid == request.auth.uid);
+      allow update: if hasAnyRole(['admin_general', 'supervisor', 'jefe_taller']);
+      allow delete: if hasAnyRole(['admin_general']);
+    }
+
+    match /workOrders/{workOrderId} {
+      allow read: if isStaff();
+      allow create: if hasAnyRole(['admin_general', 'supervisor', 'jefe_taller']);
+      allow update: if hasAnyRole(['admin_general', 'supervisor', 'jefe_taller', 'mecanico']);
+      allow delete: if hasAnyRole(['admin_general']);
+    }
+  }
+}
