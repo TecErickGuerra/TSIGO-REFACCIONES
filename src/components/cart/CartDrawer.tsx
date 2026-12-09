@@ -104,7 +104,7 @@ export function CartDrawer() {
       });
 
       const whatsappUrl = generateWhatsAppOrderUrl({
-        sellerPhone: process.env.NEXT_PUBLIC_WHATSAPP_SELLER_PHONE || '529991234567',
+        sellerPhone: process.env.NEXT_PUBLIC_WHATSAPP_SELLER_PHONE || '529995320314',
         orderNumber,
         customerName,
         customerPhone,
@@ -229,11 +229,10 @@ export function CartDrawer() {
                     <button
                       type="button"
                       onClick={() => setDeliveryType('store_pickup')}
-                      className={`p-2.5 rounded-xl border text-left font-medium flex items-center gap-2 transition-all ${
-                        deliveryType === 'store_pickup'
+                      className={`p-2.5 rounded-xl border text-left font-medium flex items-center gap-2 transition-all ${deliveryType === 'store_pickup'
                           ? 'border-tsigo-red bg-red-50/50 text-tsigo-red font-bold'
                           : 'border-slate-200 bg-white text-slate-600'
-                      }`}
+                        }`}
                     >
                       <Store className="w-4 h-4 flex-shrink-0" />
                       <div>
@@ -245,11 +244,10 @@ export function CartDrawer() {
                     <button
                       type="button"
                       onClick={() => setDeliveryType('home_delivery')}
-                      className={`p-2.5 rounded-xl border text-left font-medium flex items-center gap-2 transition-all ${
-                        deliveryType === 'home_delivery'
+                      className={`p-2.5 rounded-xl border text-left font-medium flex items-center gap-2 transition-all ${deliveryType === 'home_delivery'
                           ? 'border-tsigo-red bg-red-50/50 text-tsigo-red font-bold'
                           : 'border-slate-200 bg-white text-slate-600'
-                      }`}
+                        }`}
                     >
                       <Truck className="w-4 h-4 flex-shrink-0" />
                       <div>

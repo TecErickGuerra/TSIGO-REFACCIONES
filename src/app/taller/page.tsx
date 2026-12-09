@@ -169,22 +169,20 @@ ${notes ? `📝 *Detalles de la falla:* ${notes}\n` : ''}
         <div className="inline-flex p-1.5 bg-slate-200/80 rounded-2xl max-w-md w-full mt-4">
           <button
             onClick={() => setActiveTab('agendar')}
-            className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
-              activeTab === 'agendar'
+            className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${activeTab === 'agendar'
                 ? 'bg-white text-slate-900 shadow-md'
                 : 'text-slate-600 hover:text-slate-900'
-            }`}
+              }`}
           >
             <Calendar className="w-4 h-4 text-tsigo-red" />
             <span>Agendar Cita en Taller</span>
           </button>
           <button
             onClick={() => setActiveTab('expediente')}
-            className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
-              activeTab === 'expediente'
+            className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${activeTab === 'expediente'
                 ? 'bg-white text-slate-900 shadow-md'
                 : 'text-slate-600 hover:text-slate-900'
-            }`}
+              }`}
           >
             <FileText className="w-4 h-4 text-blue-600" />
             <span>Consultar mi Auto en Taller</span>
@@ -309,11 +307,10 @@ ${notes ? `📝 *Detalles de la falla:* ${notes}\n` : ''}
                         type="button"
                         key={srv.id}
                         onClick={() => setSelectedServiceId(srv.id)}
-                        className={`p-4 rounded-2xl border text-left transition-all space-y-2 ${
-                          isSelected
+                        className={`p-4 rounded-2xl border text-left transition-all space-y-2 ${isSelected
                             ? 'border-tsigo-red bg-red-50/40 ring-2 ring-tsigo-red/20 shadow-sm'
                             : 'border-slate-200 bg-white hover:border-slate-300'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded">
@@ -415,7 +412,7 @@ ${notes ? `📝 *Detalles de la falla:* ${notes}\n` : ''}
                       type="tel"
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
-                      placeholder="9991234567"
+                      placeholder="9995320314"
                       className="w-full border border-slate-300 rounded-xl p-2.5 bg-slate-50 outline-none focus:border-tsigo-red"
                       required
                     />
@@ -522,13 +519,12 @@ ${notes ? `📝 *Detalles de la falla:* ${notes}\n` : ''}
                     return (
                       <div
                         key={st.key}
-                        className={`p-2.5 rounded-xl border text-center text-xs transition-all ${
-                          isCurrent
+                        className={`p-2.5 rounded-xl border text-center text-xs transition-all ${isCurrent
                             ? 'border-tsigo-red bg-red-50 text-tsigo-red font-bold ring-1 ring-tsigo-red/30'
                             : isDone
-                            ? 'border-green-200 bg-green-50/50 text-slate-700'
-                            : 'border-slate-100 bg-slate-50 text-slate-400'
-                        }`}
+                              ? 'border-green-200 bg-green-50/50 text-slate-700'
+                              : 'border-slate-100 bg-slate-50 text-slate-400'
+                          }`}
                       >
                         <div className="text-[10px] text-slate-400">{i + 1}</div>
                         <div className="truncate font-semibold">{st.label}</div>

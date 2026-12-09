@@ -6,6 +6,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   setDoc,
   updateDoc,
   where,
@@ -33,11 +34,63 @@ export async function persistOrderAndCustomer(orderInput: CreateOrderInput): Pro
   };
 
   if (isFirebaseConfigured) {
-    // 1. Guardar pedido en Firestore (Regla de Oro: antes de abrir WhatsApp)
+    // 1. Transacción atómica: validar y descontar stock + guardar pedido (antes de abrir WhatsApp)
     const cleanOrder = Object.fromEntries(
       Object.entries(orderRecord).filter(([, v]) => v !== undefined)
     );
-    await setDoc(doc(db, 'orders', orderId), cleanOrder);
+    const branchId =
+      orderInput.deliveryType === 'store_pickup'
+        ? orderInput.pickupBranchId || 'merida-centro'
+        : 'merida-centro';
+
+    await runTransaction(db, async (transaction) => {
+      const productSnaps = await Promise.all(
+        orderInput.items.map((item) =>
+          transaction.get(doc(db, 'products', item.productId))
+        )
+      );
+
+      const updates: {
+        ref: ReturnType<typeof doc>;
+        stockByBranch: Record<string, number>;
+        stockTotal: number;
+      }[] = [];
+
+      for (let i = 0; i < orderInput.items.length; i++) {
+        const item = orderInput.items[i];
+        const snap = productSnaps[i];
+        if (!snap.exists()) continue;
+
+        const data = snap.data();
+        const stockByBranch: Record<string, number> = { ...(data.stockByBranch || {}) };
+        const currentBranchStock = stockByBranch[branchId] ?? 0;
+
+        if (currentBranchStock < item.quantity) {
+          throw new Error(
+            `Stock insuficiente para "${item.title}" (disponibles: ${currentBranchStock}, solicitados: ${item.quantity}).`
+          );
+        }
+
+        stockByBranch[branchId] = currentBranchStock - item.quantity;
+        const stockTotal = Object.values(stockByBranch).reduce((sum, val) => sum + val, 0);
+
+        updates.push({
+          ref: snap.ref,
+          stockByBranch,
+          stockTotal,
+        });
+      }
+
+      for (const u of updates) {
+        transaction.update(u.ref, {
+          stockByBranch: u.stockByBranch,
+          stockTotal: u.stockTotal,
+          isAvailable: u.stockTotal > 0,
+        });
+      }
+
+      transaction.set(doc(db, 'orders', orderId), cleanOrder);
+    });
 
     // 2. Upsert en directorio CRM de clientes
     const customerId = sanitizePhoneId(orderInput.customerPhone);

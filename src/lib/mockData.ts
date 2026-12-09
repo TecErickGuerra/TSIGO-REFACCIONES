@@ -260,7 +260,7 @@ export const MOCK_ORDERS: Order[] = [
     id: 'ord-101',
     orderNumber: 'TS-2026-0842',
     customerName: 'Carlos Mendiburu',
-    customerPhone: '9991234567',
+    customerPhone: '9995320314',
     customerEmail: 'carlos.mendi@gmail.com',
     deliveryType: 'store_pickup',
     pickupBranchId: 'merida-centro',

@@ -115,7 +115,7 @@ export default function LoginPage() {
                     type="tel"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
-                    placeholder="9991234567"
+                    placeholder="9995320314"
                     className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tsigo-red/30"
                   />
                 </div>

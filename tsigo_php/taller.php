@@ -191,7 +191,7 @@ include __DIR__ . '/includes/navbar.php';
           </div>
           <div>
             <label class="font-semibold text-slate-600 block mb-1">Teléfono WhatsApp *</label>
-            <input type="tel" id="cli-telefono" placeholder="9991234567" class="w-full border border-slate-300 rounded-xl p-2.5 bg-slate-50 outline-none focus:border-red-600" required>
+            <input type="tel" id="cli-telefono" placeholder="9995320314" class="w-full border border-slate-300 rounded-xl p-2.5 bg-slate-50 outline-none focus:border-red-600" required>
           </div>
           <div class="sm:col-span-2">
             <label class="font-semibold text-slate-600 block mb-1">Síntomas o notas adicionales del auto (opcional)</label>

@@ -257,7 +257,7 @@ INSERT INTO `usuarios` (`nombre_completo`, `email`, `password`, `telefono`, `rol
 ('Ing. Fernando Solís', 'taller@tsigo.mx', '$2y$10$wT5aVdK3p48J9rC6HhHke.QjB1oE6e39r0Yx0uGZ9BvQk3M.LZe2G', '9999556677', 'jefe_taller', 1),
 ('Don Ricardo Chan (Mecánico)', 'mecanico1@tsigo.mx', '$2y$10$wT5aVdK3p48J9rC6HhHke.QjB1oE6e39r0Yx0uGZ9BvQk3M.LZe2G', '9999667788', 'mecanico', 1),
 ('Miguel Ángel Pech (Mecánico)', 'mecanico2@tsigo.mx', '$2y$10$wT5aVdK3p48J9rC6HhHke.QjB1oE6e39r0Yx0uGZ9BvQk3M.LZe2G', '9999778899', 'mecanico', 2),
-('Cliente Mostrador Mérida', 'cliente@tsigo.mx', '$2y$10$wT5aVdK3p48J9rC6HhHke.QjB1oE6e39r0Yx0uGZ9BvQk3M.LZe2G', '9991234567', 'cliente', NULL);
+('Cliente Mostrador Mérida', 'cliente@tsigo.mx', '$2y$10$wT5aVdK3p48J9rC6HhHke.QjB1oE6e39r0Yx0uGZ9BvQk3M.LZe2G', '9995320314', 'cliente', NULL);
 
 -- Categorías
 INSERT INTO `categorias` (`id`, `slug`, `nombre`, `descripcion`, `icono`, `orden`) VALUES
@@ -294,7 +294,7 @@ INSERT INTO `cupones` (`codigo`, `titulo`, `descripcion`, `tipo_descuento`, `val
 
 -- Pedidos iniciales
 INSERT INTO `pedidos` (`id`, `folio`, `cliente_nombre`, `cliente_telefono`, `cliente_email`, `tipo_entrega`, `sucursal_recoleccion_id`, `subtotal`, `descuento`, `total`, `cupon_codigo`, `estado`) VALUES
-(1, 'TS-2026-0842', 'Carlos Mendiburu', '9991234567', 'carlos.mendi@gmail.com', 'recoleccion_tienda', 1, 1290.00, 129.00, 1161.00, 'TSIGO10', 'listo_recoleccion'),
+(1, 'TS-2026-0842', 'Carlos Mendiburu', '9995320314', 'carlos.mendi@gmail.com', 'recoleccion_tienda', 1, 1290.00, 129.00, 1161.00, 'TSIGO10', 'listo_recoleccion'),
 (2, 'TS-2026-0843', 'Taller Mecánico El Águila', '9998765432', NULL, 'envio_domicilio', NULL, 2450.00, 0.00, 2450.00, NULL, 'en_ruta');
 
 INSERT INTO `pedido_detalles` (`pedido_id`, `producto_id`, `precio_unitario`, `cantidad`, `subtotal`) VALUES

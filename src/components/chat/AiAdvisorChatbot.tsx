@@ -95,7 +95,7 @@ export function AiAdvisorChatbot() {
   };
 
   const whatsappAdvisorUrl = generateWhatsAppAdvisorUrl({
-    sellerPhone: process.env.NEXT_PUBLIC_WHATSAPP_SELLER_PHONE || '529991234567',
+    sellerPhone: process.env.NEXT_PUBLIC_WHATSAPP_SELLER_PHONE || '529995320314',
     vehicleInfo: vehicleDetected || 'Consulta general desde web',
     partNeeded: lastUserQuery || inputValue || 'Asesoría de refacción en catálogo',
   });
@@ -162,11 +162,10 @@ export function AiAdvisorChatbot() {
                   </div>
                 )}
                 <div
-                  className={`p-3 rounded-2xl max-w-[85%] whitespace-pre-line shadow-sm leading-relaxed ${
-                    m.sender === 'user'
+                  className={`p-3 rounded-2xl max-w-[85%] whitespace-pre-line shadow-sm leading-relaxed ${m.sender === 'user'
                       ? 'bg-tsigo-red text-white rounded-br-none'
                       : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'
-                  }`}
+                    }`}
                 >
                   {m.text}
 

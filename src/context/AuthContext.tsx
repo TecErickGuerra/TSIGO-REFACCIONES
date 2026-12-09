@@ -36,7 +36,7 @@ const DEFAULT_USER: UserProfile = {
   uid: 'usr-client-demo',
   displayName: 'Cliente T-SIGO (Mérida)',
   email: 'cliente@tsigo.mx',
-  phoneNumber: '9991234567',
+  phoneNumber: '9995320314',
   role: 'cliente',
   isActive: true,
   createdAt: '2026-09-01T10:00:00Z',
