@@ -121,11 +121,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       (c) =>
         c.code.toUpperCase() === cleanCode &&
         c.isActive &&
-        (!c.validUntil || c.validUntil >= today)
+        (!c.validUntil || c.validUntil > today)
     );
 
     if (!found) {
-      return { success: false, message: 'Cupón no válido o inactivo' };
+      return { success: false, message: 'Este cupón ya expiró' };
     }
     if (subtotal < found.minOrderAmount) {
       return {

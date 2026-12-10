@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { MOCK_BRANCHES, MOCK_PRODUCTS } from '@/lib/mockData';
+import { MOCK_BRANCHES, MOCK_COUPONS, MOCK_PRODUCTS } from '@/lib/mockData';
 
 interface IncomingMessage {
   sender: 'bot' | 'user';
@@ -9,36 +9,67 @@ interface IncomingMessage {
 function buildFallbackReply(text: string): { reply: string; vehicleHint?: string } {
   const lower = text.toLowerCase();
 
-  if (lower.includes('versa') || lower.includes('march') || lower.includes('nissan')) {
+  // 1. Búsqueda dinámica en el catálogo por compatibilidad, título, marca o categoría
+  const tokens = lower
+    .replace(/[^a-z0-9áéíóúñ\s-]/gi, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length >= 3 && !['para', 'tienen', 'necesito', 'saber', 'cuantas', 'piezas', 'disponibles', 'cuanto', 'cuesta', 'precio', 'busco', 'quiero'].includes(t));
+
+  if (tokens.length > 0) {
+    const matches = MOCK_PRODUCTS.filter((p) => {
+      const haystack = `${p.title} ${p.brand} ${p.category} ${p.sku} ${p.compatibility.join(' ')}`.toLowerCase();
+      return tokens.some((t) => haystack.includes(t));
+    }).slice(0, 2);
+
+    if (matches.length > 0 && !lower.includes('cupon') && !lower.includes('pedido') && !lower.includes('sucursal')) {
+      const lines = matches.map(
+        (p) =>
+          `• ${p.title} (${p.brand}) — $${p.salePrice ?? p.price} MXN | Stock total: ${p.stockTotal} pzas (Centro: ${p.stockByBranch['merida-centro'] ?? 0}, Altabrisa: ${p.stockByBranch['merida-altabrisa'] ?? 0}, Caucel: ${p.stockByBranch['merida-caucel'] ?? 0})`
+      );
+      return {
+        vehicleHint: matches[0].compatibility[0],
+        reply: `Encontré estas opciones disponibles en T-SIGO:\n${lines.join('\n')}\n¿Deseas agregarlo al carrito o cotizar otra medida por WhatsApp?`,
+      };
+    }
+  }
+
+  // 2. Cupones y descuentos
+  if (lower.includes('cupon') || lower.includes('cupón') || lower.includes('descuento') || lower.includes('cuponera')) {
+    const active = MOCK_COUPONS.filter((c) => c.isActive)
+      .map((c) => `• ${c.code}: ${c.title} (mínimo $${c.minOrderAmount} MXN)`)
+      .join('\n');
     return {
-      vehicleHint: 'Nissan Versa / March 1.6L',
-      reply:
-        'Para Nissan motor 1.6L (Versa / March) manejamos el Filtro de Aceite Fram Sintético PH6607 ($155 MXN) y Aceite 5W-30 Motul. Ambos tienen stock en Sucursal Centro y Altabrisa.',
+      reply: `Estos son los cupones disponibles en /cuponera:\n${active}\nPuedes aplicarlos con 1 clic en /cuponera o escribiendo el código dentro del carrito.`,
     };
   }
-  if (lower.includes('aceite') || lower.includes('sintetico') || lower.includes('5w-30')) {
+
+  // 3. Rastreo de pedidos
+  if (lower.includes('pedido') || lower.includes('rastreo') || lower.includes('rastrear') || lower.includes('folio')) {
     return {
       reply:
-        'Para el clima de Mérida recomendamos el Motul 8100 5W-30 100% Sintético (API SP). Protege contra altas temperaturas y previene lodos en el motor.',
+        'Para rastrear tu pedido entra a /pedidos e ingresa tu folio (ej. TS-XXXX) o tu número de WhatsApp. Ahí verás si está Recibido, En Preparación, Listo/En Ruta o Completado.',
     };
   }
-  if (lower.includes('sucursal') || lower.includes('horario') || lower.includes('merida')) {
+
+  // 4. Taller y citas
+  if (lower.includes('taller') || lower.includes('cita') || lower.includes('expediente') || lower.includes('mecanico') || lower.includes('mecánico')) {
+    return {
+      reply:
+        'En /taller puedes agendar tu cita de servicio en 4 pasos o consultar el Expediente Digital de tu vehículo con tu folio (ej. ORD-TL-801) o placas.',
+    };
+  }
+
+  // 5. Sucursales
+  if (lower.includes('sucursal') || lower.includes('horario') || lower.includes('merida') || lower.includes('mérida') || lower.includes('ubicacion')) {
     return {
       reply:
         'Contamos con 3 sucursales en Mérida: Matriz Centro (Calle 65), Altabrisa (Av. Correa Rachó) y Ciudad Caucel (Av. Cronista Deportivo), abiertas desde las 8:00 AM con recolección en tienda.',
     };
   }
-  if (lower.includes('clutch') || lower.includes('embrague') || lower.includes('aveo')) {
-    return {
-      vehicleHint: 'Kit Clutch Chevrolet Aveo / General',
-      reply:
-        'Manejamos kits de embrague LuK RepSet con plato, disco y collarín para Aveo, Vento, Gol y Tsuru. ¿Me indicas el año exacto de tu auto o prefieres cotizar por WhatsApp?',
-    };
-  }
 
   return {
     reply:
-      'Para darte la compatibilidad exacta, indícame el Año, Marca, Modelo y Motor de tu vehículo. Si prefieres, también puedes escalar tu consulta con un asesor humano en WhatsApp.',
+      'Para darte la compatibilidad exacta, indícame el Año, Marca, Modelo y Motor de tu vehículo (o el nombre de la refacción). También puedo ayudarte con cupones, rastreo de pedidos (/pedidos) o citas de taller (/taller).',
   };
 }
 
@@ -69,14 +100,22 @@ export async function POST(req: NextRequest) {
       (b) => `- ${b.name} (${b.zone}): ${b.address}. Horario: ${b.schedule}`
     ).join('\n');
 
+    const couponsSummary = MOCK_COUPONS.map(
+      (c) => `- ${c.code}: ${c.title} (mínimo $${c.minOrderAmount} MXN, vigente hasta ${c.validUntil})`
+    ).join('\n');
+
     const systemInstruction = [
       'Eres el Asesor Virtual de Refacciones T-SIGO en Mérida, Yucatán.',
       'Responde en español, de forma breve, clara y amable (máximo 4-5 líneas).',
-      'Usa únicamente los precios y sucursales reales del catálogo cuando existan; si falta información del vehículo, pide Año, Marca, Modelo y Motor.',
+      'Usa únicamente los precios, existencias, cupones y sucursales reales del catálogo cuando existan; si falta información del vehículo, pide Año, Marca, Modelo y Motor.',
+      'Para rastrear pedidos indica la ruta /pedidos (folio TS-XXXX o WhatsApp); para citas o expediente de taller indica /taller; para cupones indica /cuponera.',
       'Cuando el cliente necesite cotización específica o confirmación inmediata, invítalo a usar el botón de WhatsApp del chat.',
       '',
       'CATÁLOGO BASE T-SIGO:',
       catalogSummary,
+      '',
+      'CUPONES T-SIGO:',
+      couponsSummary,
       '',
       'SUCURSALES EN MÉRIDA:',
       branchesSummary,

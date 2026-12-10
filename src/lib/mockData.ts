@@ -228,7 +228,7 @@ export const MOCK_COUPONS: Coupon[] = [
     discountType: 'percentage',
     discountValue: 10,
     minOrderAmount: 500,
-    validUntil: '2026-12-31',
+    validUntil: '2027-12-31',
     isActive: true,
   },
   {
@@ -239,7 +239,7 @@ export const MOCK_COUPONS: Coupon[] = [
     discountType: 'fixed',
     discountValue: 80,
     minOrderAmount: 999,
-    validUntil: '2026-11-30',
+    validUntil: '2027-12-31',
     isActive: true,
   },
   {
@@ -250,7 +250,7 @@ export const MOCK_COUPONS: Coupon[] = [
     discountType: 'fixed',
     discountValue: 200,
     minOrderAmount: 1200,
-    validUntil: '2026-10-31',
+    validUntil: '2027-12-31',
     isActive: true,
   },
 ];
