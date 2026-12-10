@@ -2,9 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { MOCK_PRODUCTS, MOCK_CATEGORIES, MOCK_BRANCHES } from '@/lib/mockData';
+import { MOCK_PRODUCTS, MOCK_CATEGORIES, MOCK_BRANCHES, MOCK_COUPONS } from '@/lib/mockData';
 import { subscribeProducts, subscribeBranches } from '@/lib/catalogService';
-import { Product, Branch } from '@/types';
+import { subscribeCoupons } from '@/lib/orderService';
+import { Product, Branch, Coupon } from '@/types';
 import { ProductCard } from '@/components/catalog/ProductCard';
 import {
   Tag,
@@ -26,15 +27,28 @@ export default function HomePage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchFilter, setSearchFilter] = useState('');
   const [selectedBrand, setSelectedBrand] = useState<string>('all');
+  const [coupons, setCoupons] = useState<Coupon[]>(MOCK_COUPONS);
 
   useEffect(() => {
     const unsubProducts = subscribeProducts((items) => setProducts(items));
     const unsubBranches = subscribeBranches((items) => setBranches(items));
+    const unsubCoupons = subscribeCoupons((items) => setCoupons(items));
     return () => {
       unsubProducts();
       unsubBranches();
+      unsubCoupons();
     };
   }, []);
+
+  // Calculo del cupón destacado
+  const today = new Date().toISOString().slice(0, 10);
+  const activeCoupons = coupons.filter(
+    (c) => c.isActive && (!c.validUntil || c.validUntil >= today)
+  );
+  const featuredCoupon =
+    activeCoupons.find((c) => c.code === 'AFINACION200') ||
+    activeCoupons[0] ||
+    coupons[0];
 
   // Filtro de productos
   const filteredProducts = products.filter((prod) => {
@@ -119,15 +133,15 @@ export default function HomePage() {
               </span>
             </div>
 
-            <h3 className="text-xl font-bold text-white">Kit de Afinación Mayor T-SIGO</h3>
+            <h3 className="text-xl font-bold text-white">{featuredCoupon.title}</h3>
             <p className="text-xs text-slate-300">
-              Lleva tu garrafa de 5L Aceite Sintético Motul 5W-30 + Filtro de Aceite Fram con $200 de descuento usando el código:
+              {featuredCoupon.description}
             </p>
 
             <div className="p-3 bg-slate-900/90 rounded-xl border border-dashed border-yellow-500/50 flex items-center justify-between">
               <div>
                 <div className="text-[10px] text-slate-400">Código de cupón:</div>
-                <div className="font-mono text-base font-black text-yellow-400">AFINACION200</div>
+                <div className="font-mono text-base font-black text-yellow-400">{featuredCoupon.code}</div>
               </div>
               <Link
                 href="/cuponera"
@@ -168,19 +182,17 @@ export default function HomePage() {
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(isSelected ? 'all' : cat.slug)}
-                className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between group ${
-                  isSelected
-                    ? 'border-tsigo-red bg-red-50/50 shadow-md ring-2 ring-tsigo-red/20'
-                    : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm'
-                }`}
+                className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between group ${isSelected
+                  ? 'border-tsigo-red bg-red-50/50 shadow-md ring-2 ring-tsigo-red/20'
+                  : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm'
+                  }`}
               >
                 <div className="flex items-center justify-between">
                   <span
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold transition-colors ${
-                      isSelected
-                        ? 'bg-tsigo-red text-white'
-                        : 'bg-slate-100 text-slate-700 group-hover:bg-slate-200'
-                    }`}
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold transition-colors ${isSelected
+                      ? 'bg-tsigo-red text-white'
+                      : 'bg-slate-100 text-slate-700 group-hover:bg-slate-200'
+                      }`}
                   >
                     ⚙️
                   </span>
@@ -188,9 +200,8 @@ export default function HomePage() {
                 </div>
                 <div className="mt-3">
                   <div
-                    className={`text-xs font-bold leading-tight ${
-                      isSelected ? 'text-tsigo-red' : 'text-slate-900 group-hover:text-tsigo-red'
-                    }`}
+                    className={`text-xs font-bold leading-tight ${isSelected ? 'text-tsigo-red' : 'text-slate-900 group-hover:text-tsigo-red'
+                      }`}
                   >
                     {cat.name}
                   </div>

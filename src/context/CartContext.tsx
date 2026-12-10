@@ -58,17 +58,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items]);
 
+  const getBranchStock = (product: Product) => {
+    const branchStock = product.stockByBranch?.[selectedBranch.id];
+    return Math.max(0, typeof branchStock === 'number' ? branchStock : product.stockTotal);
+  };
+
   const addToCart = (product: Product, quantity = 1) => {
+    const maxStock = getBranchStock(product);
+    if (maxStock === 0) return;
+
     setItems((prev) => {
       const existing = prev.find((item) => item.product.id === product.id);
       if (existing) {
+        const nextQty = Math.min(maxStock, existing.quantity + quantity);
         return prev.map((item) =>
-          item.product.id === product.id
-            ? { ...item, quantity: item.quantity + quantity }
-            : item
+          item.product.id === product.id ? { ...item, quantity: nextQty } : item
         );
       }
-      return [...prev, { product, quantity }];
+      return [...prev, { product, quantity: Math.min(maxStock, quantity) }];
     });
     setIsCartOpen(true);
   };
@@ -83,9 +90,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     setItems((prev) =>
-      prev.map((item) =>
-        item.product.id === productId ? { ...item, quantity } : item
-      )
+      prev.map((item) => {
+        if (item.product.id !== productId) return item;
+        const maxStock = Math.max(1, getBranchStock(item.product));
+        return { ...item, quantity: Math.min(maxStock, quantity) };
+      })
     );
   };
 
