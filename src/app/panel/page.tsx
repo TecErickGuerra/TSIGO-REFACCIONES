@@ -140,6 +140,24 @@ function PanelPage() {
     );
   };
 
+  // Métricas en tiempo real para Supervisor y Admin General
+  const activeOrders = orders.filter((o) => o.status !== 'cancelado');
+  const totalRevenue = activeOrders.reduce((sum, o) => sum + o.totalAmount, 0);
+  const totalTickets = activeOrders.length;
+  const avgTicket = totalTickets > 0 ? totalRevenue / totalTickets : 0;
+  const totalUnitsSold = activeOrders.reduce(
+    (sum, o) => sum + o.items.reduce((itemSum, item) => itemSum + item.quantity, 0),
+    0
+  );
+  const getBranchSales = (branchId: string) =>
+    activeOrders
+      .filter((o) => (o.pickupBranchId || 'merida-centro') === branchId)
+      .reduce((sum, o) => sum + o.totalAmount, 0);
+  const topBranch = branches.reduce(
+    (best, b) => (getBranchSales(b.id) > getBranchSales(best.id) ? b : best),
+    branches[0]
+  );
+
   // Actualización de estado en pedidos
   const updateOrderStatus = async (orderId: string, newStatus: OrderStatus) => {
     setOrders((prev) =>
@@ -832,18 +850,24 @@ function PanelPage() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-1">
               <span className="text-xs font-bold text-slate-400 uppercase">Corte de Caja Sucursal</span>
-              <div className="text-2xl font-black text-slate-900">$48,290.00 MXN</div>
-              <div className="text-[11px] text-green-600">+12% vs día anterior</div>
+              <div className="text-2xl font-black text-slate-900">
+                ${totalRevenue.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN
+              </div>
+              <div className="text-[11px] text-green-600">Calculado en vivo desde pedidos</div>
             </div>
             <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-1">
               <span className="text-xs font-bold text-slate-400 uppercase">Cumplimiento Meta Mes</span>
-              <div className="text-2xl font-black text-slate-900">84.2%</div>
-              <div className="text-[11px] text-blue-600">Faltan $62,000 para bono</div>
+              <div className="text-2xl font-black text-slate-900">
+                {Math.min(100, Math.round((totalRevenue / 50000) * 100))}%
+              </div>
+              <div className="text-[11px] text-blue-600">Meta base: $50,000 MXN</div>
             </div>
             <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-1">
               <span className="text-xs font-bold text-slate-400 uppercase">Tickets Emitidos</span>
-              <div className="text-2xl font-black text-slate-900">46 ventas</div>
-              <div className="text-[11px] text-slate-500">Ticket promedio: $1,050</div>
+              <div className="text-2xl font-black text-slate-900">{totalTickets} ventas</div>
+              <div className="text-[11px] text-slate-500">
+                Ticket promedio: ${avgTicket.toLocaleString('es-MX', { maximumFractionDigits: 0 })}
+              </div>
             </div>
             <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-1">
               <span className="text-xs font-bold text-slate-400 uppercase">Devoluciones / Garantías</span>
@@ -881,41 +905,49 @@ function PanelPage() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="bg-slate-950 text-white p-5 rounded-2xl space-y-1">
               <span className="text-xs font-bold text-slate-400 uppercase">Ingresos Totales (Mes)</span>
-              <div className="text-2xl font-black text-white">$342,800.00 MXN</div>
-              <div className="text-[11px] text-green-400">+18.4% vs mes anterior</div>
+              <div className="text-2xl font-black text-white">
+                ${totalRevenue.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN
+              </div>
+              <div className="text-[11px] text-green-400">{totalTickets} pedidos activos en Firestore</div>
             </div>
             <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-1">
               <span className="text-xs font-bold text-slate-500 uppercase">Refacciones Vendidas</span>
-              <div className="text-2xl font-black text-slate-900">1,248 piezas</div>
-              <div className="text-[11px] text-blue-600">Líder: Filtros Fram & Aceite Motul</div>
+              <div className="text-2xl font-black text-slate-900">{totalUnitsSold} piezas</div>
+              <div className="text-[11px] text-blue-600">{products.length} SKUs en catálogo</div>
             </div>
             <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-1">
-              <span className="text-xs font-bold text-slate-500 uppercase">Clientes Registrados (CRM)</span>
-              <div className="text-2xl font-black text-slate-900">485 compradores</div>
-              <div className="text-[11px] text-slate-500">82 talleres dados de alta</div>
+              <span className="text-xs font-bold text-slate-500 uppercase">Órdenes de Taller</span>
+              <div className="text-2xl font-black text-slate-900">{workOrders.length} activas</div>
+              <div className="text-[11px] text-slate-500">{appointments.length} citas registradas</div>
             </div>
             <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-1">
               <span className="text-xs font-bold text-slate-500 uppercase">Sucursal Más Rentable</span>
-              <div className="text-2xl font-black text-tsigo-red">Mérida Centro</div>
-              <div className="text-[11px] text-slate-500">54% del volumen total</div>
+              <div className="text-2xl font-black text-tsigo-red">{topBranch?.name || 'Mérida Centro'}</div>
+              <div className="text-[11px] text-slate-500">
+                ${getBranchSales(topBranch?.id || 'merida-centro').toLocaleString('es-MX')} MXN
+              </div>
             </div>
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
             <h3 className="font-bold text-slate-900 text-base">Desempeño Comercial por Sucursales en Mérida</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {branches.map((b) => (
-                <div key={b.id} className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                  <div className="font-bold text-slate-800 text-sm">{b.name}</div>
-                  <div className="text-xs text-slate-500">{b.zone}</div>
-                  <div className="pt-2 text-sm font-black text-slate-900">
-                    Ventas: $118,500 MXN
+              {branches.map((b) => {
+                const sales = getBranchSales(b.id);
+                const pct = totalRevenue > 0 ? Math.round((sales / totalRevenue) * 100) : 0;
+                return (
+                  <div key={b.id} className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                    <div className="font-bold text-slate-800 text-sm">{b.name}</div>
+                    <div className="text-xs text-slate-500">{b.zone}</div>
+                    <div className="pt-2 text-sm font-black text-slate-900">
+                      Ventas: ${sales.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN
+                    </div>
+                    <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                      <div className="bg-tsigo-red h-full" style={{ width: `${pct}%` }} />
+                    </div>
                   </div>
-                  <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
-                    <div className="bg-tsigo-red h-full w-[75%]" />
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
