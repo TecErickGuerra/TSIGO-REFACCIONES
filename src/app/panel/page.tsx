@@ -21,6 +21,7 @@ import {
   toggleWorkOrderServiceInFirestore,
   updateWorkOrderStatusInFirestore,
   uploadWorkOrderEvidencePhoto,
+  createWorkOrder,
 } from '@/lib/workshopService';
 import { isStaffRole } from '@/lib/rbac';
 import { isFirebaseConfigured } from '@/lib/firebase';
@@ -69,6 +70,69 @@ function PanelPage() {
   const [workshopMessage, setWorkshopMessage] = useState<string>('');
   const [uploadingWoId, setUploadingWoId] = useState<string | null>(null);
   const [selectedMechanicFilter, setSelectedMechanicFilter] = useState<string>('all');
+
+  const [showReceptionForm, setShowReceptionForm] = useState(false);
+  const [recCustomer, setRecCustomer] = useState('');
+  const [recPhone, setRecPhone] = useState('');
+  const [recBrand, setRecBrand] = useState('');
+  const [recModel, setRecModel] = useState('');
+  const [recPlates, setRecPlates] = useState('');
+  const [recService, setRecService] = useState('Servicio de Afinación Mayor');
+
+  const handleCreateWorkOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const folio = `ORD-TL-${Math.floor(100 + Math.random() * 900)}`;
+    try {
+      const created = await createWorkOrder({
+        orderFolio: folio,
+        customerName: recCustomer.trim(),
+        customerPhone: recPhone.trim(),
+        vehicle: {
+          brand: recBrand.trim(),
+          model: recModel.trim(),
+          year: new Date().getFullYear(),
+          plates: recPlates.trim().toUpperCase(),
+          mileageKm: 50000,
+        },
+        branchId: 'merida-centro',
+        status: 'recepcion',
+        initialChecklist: {
+          scratchesOrDents: false,
+          fuelLevel: '1/2',
+          valuableObjectsReported: false,
+          dashboardWarningLights: [],
+          notes: '',
+        },
+        services: [
+          {
+            serviceId: 'srv-general',
+            title: recService,
+            laborCost: 850,
+            completed: false,
+          }
+        ],
+        partsInstalled: [],
+        totalLaborCost: 850,
+        totalPartsCost: 0,
+        grandTotal: 850,
+        warrantyDays: 30,
+        evidencePhotos: [],
+        createdAt: new Date().toISOString(),
+        estimatedDeliveryDate: new Date().toISOString().slice(0, 10),
+      });
+      setWorkOrders((prev) => [created, ...prev]);
+      setWorkshopMessage(`Orden #${folio} registrada en Firestore.`);
+      setShowReceptionForm(false);
+      setRecCustomer('');
+      setRecPhone('');
+      setRecBrand('');
+      setRecModel('');
+      setRecPlates('');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error al registrar ingreso.';
+      setWorkshopMessage(msg);
+    }
+  };
 
   useEffect(() => {
     const staff = isStaffRole(currentRole);
@@ -322,8 +386,8 @@ function PanelPage() {
                 key={tab.role}
                 onClick={() => setRole(tab.role)}
                 className={`text-xs px-3 py-1.5 rounded-xl font-bold transition-all ${currentRole === tab.role
-                    ? 'bg-tsigo-red text-white shadow-md'
-                    : 'bg-slate-700/80 hover:bg-slate-700 text-slate-300'
+                  ? 'bg-tsigo-red text-white shadow-md'
+                  : 'bg-slate-700/80 hover:bg-slate-700 text-slate-300'
                   }`}
               >
                 {tab.title}
@@ -693,7 +757,7 @@ function PanelPage() {
                 </button>
                 <button
                   onClick={() =>
-                    alert('Formulario de recepción rápida de vehículo en taller con checklist digital.')
+                    setShowReceptionForm(!showReceptionForm)
                   }
                   className="bg-tsigo-red hover:bg-tsigo-darkred text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition-colors flex items-center gap-1.5"
                 >

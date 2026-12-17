@@ -53,7 +53,7 @@ export function subscribeAppointments(
 ): Unsubscribe {
   if (!isFirebaseConfigured || (!options.isStaff && !options.userUid)) {
     onData(MOCK_APPOINTMENTS, 'mock');
-    return () => {};
+    return () => { };
   }
 
   const col = collection(db, 'appointments');
@@ -86,7 +86,7 @@ export function subscribeWorkOrders(
 ): Unsubscribe {
   if (!isFirebaseConfigured || (!options.isStaff && !options.userUid)) {
     onData(MOCK_WORK_ORDERS, 'mock');
-    return () => {};
+    return () => { };
   }
 
   const col = collection(db, 'workOrders');
@@ -195,4 +195,14 @@ export async function uploadWorkOrderEvidencePhoto(
   });
 
   return downloadUrl;
+}
+
+export async function createWorkOrder(input: Omit<WorkOrder, 'id'>):
+  Promise<WorkOrder> {
+  const id = `wo-${Date.now()}`;
+  const record: WorkOrder = { ...input, id };
+  if (isFirebaseConfigured) {
+    await setDoc(doc(db, 'workOrders', id), record);
+  }
+  return record;
 }
