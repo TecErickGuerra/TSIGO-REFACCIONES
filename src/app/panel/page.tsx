@@ -8,6 +8,7 @@ import {
   subscribeBranches,
   seedInitialCatalog,
   updateProductStock,
+  createCatalogProduct,
 } from '@/lib/catalogService';
 import {
   subscribeOrders,
@@ -140,6 +141,50 @@ function PanelPage() {
     );
   };
 
+  // estados de handleCreateProduct
+  const [showNewProductForm, setShowNewProductForm] = useState(false);
+  const [newSku, setNewSku] = useState('');
+  const [newTitle, setNewTitle] = useState('');
+  const [newBrand, setNewBrand] = useState('');
+  const [newCategory, setNewCategory] = useState<
+    'filtros' | 'embrague' | 'bandas' | 'lubricantes' | 'frenos' | 'suspension'
+  >('filtros');
+  const [newPrice, setNewPrice] = useState('');
+  const [newStockCentro, setNewStockCentro] = useState('10');
+
+  const handleCreateProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const stockNum = Math.max(0, Number(newStockCentro) || 0);
+    try {
+      await createCatalogProduct({
+        sku: newSku.trim().toUpperCase(),
+        title: newTitle.trim(),
+        brand: newBrand.trim(),
+        category: newCategory,
+        description: `${newTitle.trim()} marca ${newBrand.trim()}`,
+        price: Number(newPrice) || 0,
+        stockTotal: stockNum,
+        stockByBranch: {
+          'merida-centro': stockNum,
+          'merida-altabrisa': 0,
+          'merida-caucel': 0,
+        },
+        isAvailable: stockNum > 0,
+        images: ['https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=600'],
+        compatibility: ['Universal / Consultar asesor'],
+      });
+      setSyncMessage(`Refacción ${newSku.toUpperCase()} agregada a Firestore.`);
+      setShowNewProductForm(false);
+      setNewSku('');
+      setNewTitle('');
+      setNewBrand('');
+      setNewPrice('');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error al crear refacción.';
+      setSyncMessage(msg);
+    }
+  };
+
   // Métricas en tiempo real para Supervisor y Admin General
   const activeOrders = orders.filter((o) => o.status !== 'cancelado');
   const totalRevenue = activeOrders.reduce((sum, o) => sum + o.totalAmount, 0);
@@ -201,11 +246,11 @@ function PanelPage() {
         item.id !== wo.id
           ? item
           : {
-              ...item,
-              services: item.services.map((s, idx) =>
-                idx === serviceIndex ? { ...s, completed: !s.completed } : s
-              ),
-            }
+            ...item,
+            services: item.services.map((s, idx) =>
+              idx === serviceIndex ? { ...s, completed: !s.completed } : s
+            ),
+          }
       )
     );
     try {
@@ -276,11 +321,10 @@ function PanelPage() {
               <button
                 key={tab.role}
                 onClick={() => setRole(tab.role)}
-                className={`text-xs px-3 py-1.5 rounded-xl font-bold transition-all ${
-                  currentRole === tab.role
+                className={`text-xs px-3 py-1.5 rounded-xl font-bold transition-all ${currentRole === tab.role
                     ? 'bg-tsigo-red text-white shadow-md'
                     : 'bg-slate-700/80 hover:bg-slate-700 text-slate-300'
-                }`}
+                  }`}
               >
                 {tab.title}
               </button>
@@ -408,7 +452,7 @@ function PanelPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <select
                   value={selectedStockBranch}
-                  onChange={(e) => setSelectedStockBranch(e.target.value)}
+                  onChange={(e) => setNewCategory(e.target.value as typeof newCategory)}
                   className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 font-semibold text-slate-700"
                 >
                   {branches.map((b) => (
@@ -425,6 +469,15 @@ function PanelPage() {
                 >
                   {syncing ? 'Sincronizando...' : 'Cargar Catálogo a Firestore'}
                 </button>
+
+                // botón de formulario de vista encargado_almacen
+                <button
+                  onClick={() => setShowNewProductForm(!showNewProductForm)}
+                  className="bg-tsigo-red hover:bg-tsigo-darkred text-white text-xs font-bold px-3 py-1.5 rounded-lg"
+                >
+                  {showNewProductForm ? 'Cancelar' : '+ Nueva Refacción'}
+                </button>
+
               </div>
             </div>
 
@@ -432,6 +485,27 @@ function PanelPage() {
               <div className="text-xs bg-slate-100 border border-slate-200 text-slate-800 px-3 py-2 rounded-xl">
                 {syncMessage}
               </div>
+            )}
+
+            {showNewProductForm && (
+              <form onSubmit={handleCreateProduct} className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                <input required placeholder="SKU (ej.FIL-999)" value={newSku} onChange={(e) => setNewSku(e.target.value)} className="border rounded-lg px-3 py-2 bg-white" />
+                <input required placeholder="Nombre de la refacción" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className="border rounded-lg px-3 py-2 bg-white" />
+                <input required placeholder="Marca (ej. Bosch)" value={newBrand} onChange={(e) => setNewBrand(e.target.value)} className="border rounded-lg px-3 py-2 bg-white" />
+                <select value={newCategory} onChange={(e) => setNewCategory(e.target.value as any)} className="border rounded-lg px-3 py-2 bg-white">
+                  <option value="filros">Filtros</option>
+                  <option value="embrague">Embrague</option>
+                  <option value="bandas">Bandas</option>
+                  <option value="lubricantes">Lubricantes</option>
+                  <option value="frenos"> Frenos</option>
+                  <option value="suspension">Suspensión</option>
+                </select>
+                <input required type="number" min="1" placeholder="Precio MXN" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} className="border rounded-lg px-3 py-2 bg-white" />
+                <input required type="number" min="0" placeholder="Stock inicial Centro" value={newStockCentro} onChange={(e) => setNewStockCentro(e.target.value)} className="border rounded-lg px-3 py-2 bg-white" />
+                <button type="submit" className="sm:col-span-3 bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 roundd-lg">
+                  Guardar Refacción en Firestore
+                </button>
+              </form>
             )}
 
             <div className="overflow-x-auto">
@@ -700,8 +774,7 @@ function PanelPage() {
                         alert(
                           `Expediente #${wo.orderFolio}:\n• Refacciones: ${wo.partsInstalled
                             .map((p) => p.title)
-                            .join(', ')}\n• Checklist: Rayones=${
-                            wo.initialChecklist.scratchesOrDents ? 'Sí' : 'No'
+                            .join(', ')}\n• Checklist: Rayones=${wo.initialChecklist.scratchesOrDents ? 'Sí' : 'No'
                           }, Gasolina=${wo.initialChecklist.fuelLevel}`
                         )
                       }

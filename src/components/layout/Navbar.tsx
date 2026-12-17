@@ -82,52 +82,53 @@ export function Navbar({ onSearch }: { onSearch?: (query: string) => void }) {
             </div>
 
             {/* Simulador de Rol RBAC */}
-            <div className="relative">
-              <button
-                onClick={() => setShowRoleDropdown(!showRoleDropdown)}
-                className="flex items-center gap-1 text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-0.5 rounded transition-colors"
-                title="Cambiar rol para probar permisos"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
-                <span className="hidden sm:inline">Rol:</span>
-                <span className="font-bold text-white">{roleLabels[currentRole]?.label}</span>
-                <ChevronDown className="w-3 h-3" />
-              </button>
+            {currentRole === 'admin_general' && (
+              <div className="relative">
+                <button
+                  onClick={() => setShowRoleDropdown(!showRoleDropdown)}
+                  className="flex items-center gap-1 text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-0.5 rounded transition-colors"
+                  title="Cambiar rol para probar permisos"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
+                  <span className="hidden sm:inline">Rol:</span>
+                  <span className="font-bold text-white">{roleLabels[currentRole]?.label}</span>
+                  <ChevronDown className="w-3 h-3" />
+                </button>
 
-              {showRoleDropdown && (
-                <div className="absolute right-0 mt-1 w-56 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 py-1.5 z-50 animate-in fade-in">
-                  <div className="px-3 py-1 text-[10px] uppercase font-bold text-slate-400">
-                    Simular rol operativo (Fase 1 & 2):
+                {showRoleDropdown && (
+                  <div className="absolute right-0 mt-1 w-56 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 py-1.5 z-50 animate-in fade-in">
+                    <div className="px-3 py-1 text-[10px] uppercase font-bold text-slate-400">
+                      Simular rol operativo (Fase 1 & 2):
+                    </div>
+                    {Object.entries(roleLabels).map(([roleKey, { label, color }]) => (
+                      <button
+                        key={roleKey}
+                        onClick={() => {
+                          setRole(roleKey as any);
+                          setShowRoleDropdown(false);
+                        }}
+                        className={`w-full text-left px-3 py-1.5 text-xs hover:bg-slate-100 flex items-center justify-between ${currentRole === roleKey ? 'font-bold bg-slate-50' : ''
+                          }`}
+                      >
+                        <span>{label}</span>
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded ${color}`}>
+                          {roleKey === currentRole ? 'Activo' : ''}
+                        </span>
+                      </button>
+                    ))}
+                    <div className="border-t border-slate-100 mt-1 pt-1 px-3 py-1 text-[11px]">
+                      <Link
+                        href="/panel"
+                        onClick={() => setShowRoleDropdown(false)}
+                        className="text-tsigo-red font-bold hover:underline block"
+                      >
+                        Ir al Panel Operativo →
+                      </Link>
+                    </div>
                   </div>
-                  {Object.entries(roleLabels).map(([roleKey, { label, color }]) => (
-                    <button
-                      key={roleKey}
-                      onClick={() => {
-                        setRole(roleKey as any);
-                        setShowRoleDropdown(false);
-                      }}
-                      className={`w-full text-left px-3 py-1.5 text-xs hover:bg-slate-100 flex items-center justify-between ${
-                        currentRole === roleKey ? 'font-bold bg-slate-50' : ''
-                      }`}
-                    >
-                      <span>{label}</span>
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded ${color}`}>
-                        {roleKey === currentRole ? 'Activo' : ''}
-                      </span>
-                    </button>
-                  ))}
-                  <div className="border-t border-slate-100 mt-1 pt-1 px-3 py-1 text-[11px]">
-                    <Link
-                      href="/panel"
-                      onClick={() => setShowRoleDropdown(false)}
-                      className="text-tsigo-red font-bold hover:underline block"
-                    >
-                      Ir al Panel Operativo →
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

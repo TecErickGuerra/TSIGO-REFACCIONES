@@ -1,12 +1,42 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { MOCK_BRANCHES, MOCK_COUPONS, MOCK_PRODUCTS } from '@/lib/mockData';
+import { collection, getDocs } from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '@/lib/firebase';
+import { Branch, Coupon, Product } from '@/types';
 
 interface IncomingMessage {
   sender: 'bot' | 'user';
   text: string;
 }
 
-function buildFallbackReply(text: string): { reply: string; vehicleHint?: string } {
+// función loadLiveCatalogData()
+async function loadLiveCatalogData(): Promise<{
+  products: Product[];
+  coupons: Coupon[];
+  branches: Branch[];
+}> {
+  if (!isFirebaseConfigured) {
+    return { products: MOCK_PRODUCTS, coupons: MOCK_COUPONS, branches: MOCK_BRANCHES };
+  }
+
+  try {
+    const [prodSnap, coupSnap, branchSnap] = await Promise.all([
+      getDocs(collection(db, 'products')),
+      getDocs(collection(db, 'coupons')),
+      getDocs(collection(db, 'branches')),
+    ]);
+
+    return {
+      products: prodSnap.empty ? MOCK_PRODUCTS : prodSnap.docs.map((d) => ({ ... (d.data() as Product), id: d.id })),
+      coupons: coupSnap.empty ? MOCK_COUPONS : coupSnap.docs.map((d) => ({ ... (d.data() as Coupon), id: d.id })),
+      branches: branchSnap.empty ? MOCK_BRANCHES : branchSnap.docs.map((d) => ({ ... (d.data() as Branch), id: d.id })),
+    };
+  } catch {
+    return { products: MOCK_PRODUCTS, coupons: MOCK_COUPONS, branches: MOCK_BRANCHES };
+  }
+}
+
+function buildFallbackReply(text: string, products: Product[], coupons: Coupon[]): { reply: string; vehicleHint?: string } {
   const lower = text.toLowerCase();
 
   // 1. Búsqueda dinámica en el catálogo por compatibilidad, título, marca o categoría
@@ -16,7 +46,7 @@ function buildFallbackReply(text: string): { reply: string; vehicleHint?: string
     .filter((t) => t.length >= 3 && !['para', 'tienen', 'necesito', 'saber', 'cuantas', 'piezas', 'disponibles', 'cuanto', 'cuesta', 'precio', 'busco', 'quiero'].includes(t));
 
   if (tokens.length > 0) {
-    const matches = MOCK_PRODUCTS.filter((p) => {
+    const matches = products.filter((p) => {
       const haystack = `${p.title} ${p.brand} ${p.category} ${p.sku} ${p.compatibility.join(' ')}`.toLowerCase();
       return tokens.some((t) => haystack.includes(t));
     }).slice(0, 2);
@@ -35,7 +65,7 @@ function buildFallbackReply(text: string): { reply: string; vehicleHint?: string
 
   // 2. Cupones y descuentos
   if (lower.includes('cupon') || lower.includes('cupón') || lower.includes('descuento') || lower.includes('cuponera')) {
-    const active = MOCK_COUPONS.filter((c) => c.isActive)
+    const active = coupons.filter((c) => c.isActive)
       .map((c) => `• ${c.code}: ${c.title} (mínimo $${c.minOrderAmount} MXN)`)
       .join('\n');
     return {
@@ -75,6 +105,10 @@ function buildFallbackReply(text: string): { reply: string; vehicleHint?: string
 
 export async function POST(req: NextRequest) {
   try {
+
+    const { products, coupons, branches } = await loadLiveCatalogData();
+
+
     const body = await req.json();
     const message: string = typeof body?.message === 'string' ? body.message.trim() : '';
     const history: IncomingMessage[] = Array.isArray(body?.history) ? body.history : [];
@@ -87,20 +121,20 @@ export async function POST(req: NextRequest) {
     const isGeminiConfigured = Boolean(apiKey && apiKey !== 'tu_gemini_api_key_aqui');
 
     if (!isGeminiConfigured) {
-      const fallback = buildFallbackReply(message);
+      const fallback = buildFallbackReply(message, products, coupons);
       return NextResponse.json({ ...fallback, mode: 'fallback' });
     }
 
-    const catalogSummary = MOCK_PRODUCTS.map(
+    const catalogSummary = products.map(
       (p) =>
         `- ${p.sku} | ${p.title} (${p.brand}) | $${p.salePrice ?? p.price} MXN | Compatibilidad: ${p.compatibility.join(', ')} | Stock total: ${p.stockTotal}`
     ).join('\n');
 
-    const branchesSummary = MOCK_BRANCHES.map(
+    const branchesSummary = branches.map(
       (b) => `- ${b.name} (${b.zone}): ${b.address}. Horario: ${b.schedule}`
     ).join('\n');
 
-    const couponsSummary = MOCK_COUPONS.map(
+    const couponsSummary = coupons.map(
       (c) => `- ${c.code}: ${c.title} (mínimo $${c.minOrderAmount} MXN, vigente hasta ${c.validUntil})`
     ).join('\n');
 
@@ -148,14 +182,14 @@ export async function POST(req: NextRequest) {
     );
 
     if (!geminiRes.ok) {
-      const fallback = buildFallbackReply(message);
+      const fallback = buildFallbackReply(message, products, coupons);
       return NextResponse.json({ ...fallback, mode: 'fallback' });
     }
 
     const data = await geminiRes.json();
     const replyText: string =
       data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
-      buildFallbackReply(message).reply;
+      buildFallbackReply(message, products, coupons).reply;
 
     return NextResponse.json({
       reply: replyText,
