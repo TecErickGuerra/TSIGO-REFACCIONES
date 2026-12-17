@@ -762,7 +762,7 @@ function PanelPage() {
                   className="bg-tsigo-red hover:bg-tsigo-darkred text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition-colors flex items-center gap-1.5"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>+ Ingreso Unidad (Recepción)</span>
+                  <span>Ingreso Unidad (Recepción)</span>
                 </button>
               </div>
             </div>
