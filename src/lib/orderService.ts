@@ -12,6 +12,7 @@ import {
   where,
   writeBatch,
   Unsubscribe,
+  arrayUnion,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '@/lib/firebase';
 import { MOCK_COUPONS, MOCK_ORDERS } from '@/lib/mockData';
@@ -105,6 +106,7 @@ export async function persistOrderAndCustomer(orderInput: CreateOrderInput): Pro
         ordersCount: increment(1),
         totalSpent: increment(orderInput.totalAmount),
         lastOrderAt: now,
+        ...(orderInput.couponCode ? { usedCoupons: arrayUnion(orderInput.couponCode) } : {}),
       },
       { merge: true }
     );
@@ -115,6 +117,13 @@ export async function persistOrderAndCustomer(orderInput: CreateOrderInput): Pro
     const existingOrders = JSON.parse(localStorage.getItem('tsigo_saved_orders') || '[]');
     existingOrders.unshift(orderRecord);
     localStorage.setItem('tsigo_saved_orders', JSON.stringify(existingOrders));
+    if (orderInput.couponCode) {
+      const used: string[] = JSON.parse(localStorage.getItem('tsigo_used:_coupons') || '[]');
+      if (!used.includes(orderInput.couponCode)) {
+        used.push(orderInput.couponCode);
+        localStorage.setItem('tsigo_used_coupons', JSON.stringify(used));
+      }
+    }
   } catch {
     // Ignorar en SSR o modo privado
   }
@@ -128,7 +137,7 @@ export function subscribeOrders(
 ): Unsubscribe {
   if (!isFirebaseConfigured || (!options.isStaff && !options.userUid)) {
     onData(MOCK_ORDERS, 'mock');
-    return () => {};
+    return () => { };
   }
 
   const ordersCol = collection(db, 'orders');
@@ -168,7 +177,7 @@ export function subscribeCoupons(
 ): Unsubscribe {
   if (!isFirebaseConfigured) {
     onData(MOCK_COUPONS, 'mock');
-    return () => {};
+    return () => { };
   }
 
   return onSnapshot(

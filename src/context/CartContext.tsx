@@ -126,6 +126,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const applyCoupon = (code: string) => {
     const cleanCode = code.trim().toUpperCase();
     const today = new Date().toISOString().slice(0, 10);
+    try {
+      const used: string[] = JSON.parse(localStorage.getItem('tsigo_used_coupons') || '[]');
+      if (used.includes(cleanCode)) {
+        return { success: false, message: 'Este cupón ya fue utilizado en un pedido anterior.' };
+      }
+    } catch {
+      // Ignorar
+    }
     const found = coupons.find(
       (c) =>
         c.code.toUpperCase() === cleanCode &&
@@ -144,7 +152,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
     setAppliedCoupon(found);
     localStorage.setItem('tsigo_coupon', JSON.stringify(found));
-    return { success: true, message: `¡Cupón ${found.code} aplicado con éxito!` };
+    // return { success: true, message: `¡Cupón ${found.code} aplicado con éxito!` };
+    return { success: false, message: 'Este cupón ya fue utilizado en un pedido anterior.' };
   };
 
   const removeCoupon = () => {

@@ -120,6 +120,7 @@ export function CartDrawer() {
       });
 
       setIsProcessing(false);
+      removeCoupon();
       clearCart();
       setIsCartOpen(false);
       window.open(whatsappUrl, '_blank');
@@ -230,8 +231,8 @@ export function CartDrawer() {
                       type="button"
                       onClick={() => setDeliveryType('store_pickup')}
                       className={`p-2.5 rounded-xl border text-left font-medium flex items-center gap-2 transition-all ${deliveryType === 'store_pickup'
-                          ? 'border-tsigo-red bg-red-50/50 text-tsigo-red font-bold'
-                          : 'border-slate-200 bg-white text-slate-600'
+                        ? 'border-tsigo-red bg-red-50/50 text-tsigo-red font-bold'
+                        : 'border-slate-200 bg-white text-slate-600'
                         }`}
                     >
                       <Store className="w-4 h-4 flex-shrink-0" />
@@ -245,8 +246,8 @@ export function CartDrawer() {
                       type="button"
                       onClick={() => setDeliveryType('home_delivery')}
                       className={`p-2.5 rounded-xl border text-left font-medium flex items-center gap-2 transition-all ${deliveryType === 'home_delivery'
-                          ? 'border-tsigo-red bg-red-50/50 text-tsigo-red font-bold'
-                          : 'border-slate-200 bg-white text-slate-600'
+                        ? 'border-tsigo-red bg-red-50/50 text-tsigo-red font-bold'
+                        : 'border-slate-200 bg-white text-slate-600'
                         }`}
                     >
                       <Truck className="w-4 h-4 flex-shrink-0" />
